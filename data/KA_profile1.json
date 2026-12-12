@@ -1,0 +1,10 @@
+{
+  "company": "Product",
+  "externalid": "JC-AC-020-015",
+  "white_list_fields": "user|hostname|cmd",
+  "parser_matches": {
+    "user": "parser_source_user_name",
+    "hostname": "parser_reporter_host_name",
+    "cmd": ".+"
+  }
+}

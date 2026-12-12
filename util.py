@@ -2,12 +2,19 @@ import json
 import logging
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
-from config import COMPANIES_PATH
 
 
-def write_to_json_file(filename: str, data) -> None:
+def write_to_json_file(filename: str | Path, data) -> None:
     with open(filename, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
+
+
+def save_profile(profile: dict, directory: Path) -> Path:
+    directory.mkdir(parents=True, exist_ok=True)
+    timestamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S_%f')
+    path = directory / f"{timestamp}_{profile['identifier']}_profile.json"
+    write_to_json_file(path, profile)
+    return path
 
 
 def get_oldest(incidents: list[dict]) -> dict | None:
@@ -98,6 +105,8 @@ def setup_logging() -> Path:
 
 
 def match_company_id(company_id: int) -> str | None:
+    from config import COMPANIES_PATH
+
     with open(COMPANIES_PATH, 'r', encoding='utf-8') as f:
         companies: dict = json.load(f)
     companies_list: list[dict] = companies["data"]
@@ -106,3 +115,7 @@ def match_company_id(company_id: int) -> str | None:
         None
     )
     return company_name
+
+
+def csv_line(values: list) -> str:
+    return ','.join(str(value) for value in values) + ','
