@@ -11,6 +11,9 @@ RV_LINK = os.environ['RV_LINK']
 RV_TOKEN = os.environ['RV_TOKEN']
 RV_CERT_PATH = PROJECT_DIR / os.environ['RV_CERT_PATH']
 
+MP_LINK = os.environ['MP_LINK']
+MP_TOKEN = os.environ['MP_TOKEN']
+
 ASSET_ID_USERS = os.getenv('ASSET_ID_USERS')
 ASSET_BINDING_RULES = os.getenv('ASSET_BINDING_RULES')
 ASSET_PROFILING_RULES = os.getenv('ASSET_PROFILING_RULES')

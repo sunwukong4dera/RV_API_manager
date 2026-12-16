@@ -117,5 +117,20 @@ def match_company_id(company_id: int) -> str | None:
     return company_name
 
 
+def parse_profiling_fields(field: str) -> dict:
+    """
+    функция парсит поля для профилирования из строчного поля КА
+
+    :param: field - строчный список полей формата <поле MP10>=<поле парсера>\n
+
+    :returns: возвращает словарь с распаршенными значениями
+    """
+    parsed_dict: dict[str, str] = {}
+    for field in field.split('\n'):
+        key_value = field.split('=')
+        parsed_dict[key_value[0]] = key_value[1]
+    return parsed_dict
+
+
 def csv_line(values: list) -> str:
     return ','.join(str(value) for value in values) + ','
