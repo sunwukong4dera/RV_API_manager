@@ -134,3 +134,7 @@ def parse_profiling_fields(field: str) -> dict:
 
 def csv_line(values: list) -> str:
     return ','.join(str(value) for value in values) + ','
+
+
+def get_file_size(file_path: str) -> int:
+    return Path(file_path).stat().st_size
