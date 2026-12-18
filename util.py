@@ -1,7 +1,10 @@
 import json
 import logging
+import csv
+
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
+from io import StringIO
 
 
 def write_to_json_file(filename: str | Path, data) -> None:
@@ -132,9 +135,24 @@ def parse_profiling_fields(field: str) -> dict:
     return parsed_dict
 
 
-def csv_line(values: list) -> str:
-    return ','.join(str(value) for value in values) + ','
+def prepare_csv(records: list[dict], delimiter: str=';') -> bytes:
+    """
+    функция преобразует список словарей в csv формат
 
+    :param: records - словарь с полями и их значениями
 
-def get_file_size(file_path: str) -> int:
-    return Path(file_path).stat().st_size
+    :returns: возвращает csv строку с распаршенными значениями
+    """
+    buffer = StringIO()
+
+    writer = csv.DictWriter(
+        buffer,
+        fieldnames=list(records[0].keys()),
+        delimiter=delimiter,
+        quoting=csv.QUOTE_ALL,
+        lineterminator="\n"
+    )
+    writer.writeheader()
+    writer.writerows(records)
+
+    return buffer.getvalue().encode('utf-8')
