@@ -12,10 +12,10 @@ def write_to_json_file(filename: str | Path, data) -> None:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
 
-def save_profile(profile: dict, directory: Path) -> Path:
+def save_profile(identifier: str, profile: dict, directory: Path) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S_%f')
-    path = directory / f"{timestamp}_{profile['identifier']}_profile.json"
+    path = directory / f"{timestamp}_{identifier}_profile.json"
     write_to_json_file(path, profile)
     return path
 
@@ -129,13 +129,15 @@ def parse_profiling_fields(field: str) -> dict:
     :returns: возвращает словарь с распаршенными значениями
     """
     parsed_dict: dict[str, str] = {}
-    for field in field.split('\n'):
-        key_value = field.split('=')
-        parsed_dict[key_value[0]] = key_value[1]
+
+    for line in field.rstrip('\n').split('\n'):
+        key, value = line.split('=', 1)
+        parsed_dict[key] = value
+
     return parsed_dict
 
 
-def prepare_csv(records: list[dict], delimiter: str=';') -> bytes:
+def prepare_csv(records: list[dict], logger, delimiter: str=';') -> bytes:
     """
     функция преобразует список словарей в csv формат
 
@@ -144,10 +146,12 @@ def prepare_csv(records: list[dict], delimiter: str=';') -> bytes:
     :returns: возвращает csv строку с распаршенными значениями
     """
     buffer = StringIO()
-
+    logger.info(f'{records=}')
+    current_fieldnames = list(records[0].keys())
+    logger.info(f'{current_fieldnames=}')
     writer = csv.DictWriter(
         buffer,
-        fieldnames=list(records[0].keys()),
+        fieldnames=current_fieldnames,
         delimiter=delimiter,
         quoting=csv.QUOTE_ALL,
         lineterminator="\n"
