@@ -1,7 +1,7 @@
 import logging
 import json
-
 from urllib.parse import unquote
+
 
 from actives import get_asset_data
 from config import ASSET_PROFILING_RULES
@@ -54,6 +54,7 @@ def get_profiling_rules(limit: int,
                               asset_type_id=ASSET_PROFILING_RULES
                               )
 
-    logger.info(f'ЗАПРОС: {unquote(response.url)}')
+    logger.info(f'запрос: {unquote(response.url)}')
+    logger.info(f'ответ: {response}')
 
     return response.json()

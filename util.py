@@ -1,3 +1,4 @@
+from copy import copy
 import json
 import logging
 import csv
@@ -84,23 +85,34 @@ def get_incident_results(response: dict) -> list:
     return data['result']
 
 
+class ConsoleFormatter(logging.Formatter):
+    def format(self, record):
+        # traceback остаётся только в файле
+        summary = copy(record)
+        summary.exc_info = None
+        summary.exc_text = None
+        return super().format(summary)
+
+
 def setup_logging(identifier: str) -> Path:
     logs_directory = Path(__file__).resolve().parent / 'logs'
     logs_directory.mkdir(parents=True, exist_ok=True)
     started_at = datetime.now().strftime('%Y-%m-%d_%H-%M-%S_%f')
     log_path = logs_directory / f'autoprofiling_{identifier}_{started_at}.log'
 
-    formatter = logging.Formatter(
-        fmt='%(asctime)s | %(levelname)-8s | %(name)s | %(message)s',
-        datefmt='%Y-%m-%d %H:%M:%S',
-    )
+    fmt = '%(asctime)s | %(levelname)-8s | %(name)-10s | %(message)s'
     file_handler = logging.FileHandler(log_path, encoding='utf-8')
-    console_handler = logging.StreamHandler()
-    for handler in (file_handler, console_handler):
-        handler.setFormatter(formatter)
+    file_handler.setLevel(logging.DEBUG)
+    file_handler.setFormatter(logging.Formatter(fmt, datefmt='%Y-%m-%d %H:%M:%S'))
 
+    console_handler = logging.StreamHandler()
+    console_handler.setLevel(logging.INFO)
+    console_handler.setFormatter(ConsoleFormatter(fmt, datefmt='%H:%M:%S'))
+
+    logging.getLogger('urllib3').setLevel(logging.WARNING)
+    logging.getLogger('requests').setLevel(logging.WARNING)
     logging.basicConfig(
-        level=logging.INFO,
+        level=logging.DEBUG,
         handlers=[file_handler, console_handler],
         force=True,
     )
@@ -137,7 +149,7 @@ def parse_profiling_fields(field: str) -> dict:
     return parsed_dict
 
 
-def prepare_csv(records: list[dict], logger, delimiter: str=';') -> bytes:
+def prepare_csv(records: list[dict], delimiter: str=';') -> bytes:
     """
     функция преобразует список словарей в csv формат
 
@@ -146,9 +158,7 @@ def prepare_csv(records: list[dict], logger, delimiter: str=';') -> bytes:
     :returns: возвращает csv строку с распаршенными значениями
     """
     buffer = StringIO()
-    logger.info(f'{records=}')
     current_fieldnames = list(records[0].keys())
-    logger.info(f'{current_fieldnames=}')
     writer = csv.DictWriter(
         buffer,
         fieldnames=current_fieldnames,

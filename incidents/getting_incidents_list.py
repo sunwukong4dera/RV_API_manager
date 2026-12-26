@@ -60,7 +60,7 @@ def get_incidents_list(limit: int,
 
     response.raise_for_status()
 
-    logger.info(f'ЗАПРОС: {unquote(response.url)}')
+    logger.info(f'запрос: {unquote(response.url)}')
     logger.info(f'ответ: {response}')
 
     return response.json()

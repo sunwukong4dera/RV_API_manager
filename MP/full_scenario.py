@@ -1,3 +1,5 @@
+import logging
+
 from MP import (
     get_tl_information,
     search_tl_information,
@@ -10,16 +12,19 @@ from util import prepare_csv
 from config import DATABASE_NAME
 
 
-def full_MP_push_scenario(logger, profile: dict, profile_tl_name: str):
-    logger.info(f'получение информации из базы {DATABASE_NAME=} по списку {profile_tl_name}')
+logger = logging.getLogger('mpkb')
+mp10_logger = logging.getLogger('mp10')
+
+
+def full_MP_push_scenario(profile: dict, profile_tl_name: str):
+    logger.debug(f'база данных: {DATABASE_NAME}')
     current_tl_information = search_tl_information(DATABASE_NAME, profile_tl_name)
     current_tl_information_id = current_tl_information['Rows'][0]['Id']
-    logger.info(f'айди текущего табличного списка: {current_tl_information_id=}')
+    logger.debug(f'идентификатор списка: {current_tl_information_id}')
     tl_fields: list = get_tl_information(DATABASE_NAME, current_tl_information_id)['Fields']
-    logger.info(f'поля табличного списка: {tl_fields=}')
 
     if not isinstance(tl_fields, list) or not tl_fields:
-        raise ValueError('MP не вернул список колонок табличного списка')
+        raise ValueError('сервис MP не вернул список колонок табличного списка')
 
     columns = set()
     for field in tl_fields:
@@ -32,25 +37,25 @@ def full_MP_push_scenario(logger, profile: dict, profile_tl_name: str):
     extra = profile.keys() - columns
     if missing or extra:
         raise ValueError(
-            f'!колонки профиля и списка {profile_tl_name} не совпадают! '
-            f'!отсутствуют в профиле: {sorted(missing)}! !лишние: {sorted(extra)}!'
+            f'колонки профиля и списка {profile_tl_name} не совпадают. '
+            f'отсутствуют в профиле: {sorted(missing)}. лишние: {sorted(extra)}'
         )
 
-    profiles_list = list()
-    profiles_list.append(profile)
-    logger.info(f'профили для преобразования в csv: {profiles_list=}')
+    logger.info('соответствие колонок проверено')
+    logger.debug(f'колонки списка: {sorted(columns)}')
+    csv_rule = prepare_csv([profile])
+    logger.debug(f'размер CSV: {len(csv_rule)} байт')
 
-    csv_rule = prepare_csv(profiles_list, logger)
-    logger.info(f'открытие сессии...')
     session = open_session(DATABASE_NAME, current_tl_information_id, len(csv_rule))['SessionId']
-    logger.info(f'открытая сессия: {session=}')
+    logger.info('сессия импорта открыта')
+    logger.debug(f'идентификатор сессии: {session}')
 
-    logger.info(f'установка правила...')
-    post_rule_status = post_rule_to_MPKB(DATABASE_NAME, current_tl_information_id, session, csv_rule)
-    logger.info(f'установлено правило в MPKB. статус: {post_rule_status=}')
-    logger.info(f'запуск импорта в MP10...')
-    launch_tl_import_status = launch_tl_import(DATABASE_NAME, current_tl_information_id, session)
-    logger.info(f'запуск импорта выполнен успешно. статус: {launch_tl_import_status=}')
-    logger.info(f'установка в MP10...')
+    response = post_rule_to_MPKB(DATABASE_NAME, current_tl_information_id, session, csv_rule)
+    logger.info('файл CSV загружен в MPKB')
+    logger.debug(f'код ответа при загрузке: {response.status_code}')
+
+    launch_tl_import(DATABASE_NAME, current_tl_information_id, session)
+    logger.info('импорт запущен')
     install_status = install_object_from_MPKB_to_MP10(DATABASE_NAME)
-    logger.info(f'запрос на установку успешно отправлен. ответ: {install_status=}')
+    mp10_logger.info('запрос на установку успешно отправлен')
+    mp10_logger.debug(f'ответ на запрос установки: {install_status}')

@@ -1,11 +1,16 @@
+import logging
+
 from actives import get_profiling_rules
 from util import parse_profiling_fields
 
 
-def get_current_profile(incident: dict, logger):
+logger = logging.getLogger('profiling')
+
+
+def get_current_profile(incident: dict):
     company, externalid = incident.get('company'), incident.get('externalid')
-    logger.info(f'получение профиля по: {company} {externalid}')
     company_name = company['name']
+    logger.info(f'организация: {company_name}, externalid: {externalid}')
     current_filter = [
         {
             "property": "name",
@@ -27,9 +32,9 @@ def get_current_profile(incident: dict, logger):
     if not profiling_rules:
         raise ValueError('правило профилирования не получено')
     current_profiling_rule = profiling_rules[0]
-    logger.info(f'получен профиль: {current_profiling_rule}')
     current_profiling_name = current_profiling_rule['field_ap_tl_name']
 
+    logger.info(f'получено правило для списка {current_profiling_name}')
     field_match: str = current_profiling_rule['field_ap_field_match']
     parsed_fields: dict = parse_profiling_fields(field_match)
 
@@ -42,4 +47,5 @@ def get_current_profile(incident: dict, logger):
 
         return_profile[key] = incident[value]
 
+    logger.info(f'количество полей в профиле: {len(return_profile)}')
     return current_profiling_name, return_profile
