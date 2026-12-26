@@ -84,11 +84,11 @@ def get_incident_results(response: dict) -> list:
     return data['result']
 
 
-def setup_logging() -> Path:
+def setup_logging(identifier: str) -> Path:
     logs_directory = Path(__file__).resolve().parent / 'logs'
     logs_directory.mkdir(parents=True, exist_ok=True)
     started_at = datetime.now().strftime('%Y-%m-%d_%H-%M-%S_%f')
-    log_path = logs_directory / f'incident_binding_{started_at}.log'
+    log_path = logs_directory / f'autoprofiling_{identifier}_{started_at}.log'
 
     formatter = logging.Formatter(
         fmt='%(asctime)s | %(levelname)-8s | %(name)s | %(message)s',

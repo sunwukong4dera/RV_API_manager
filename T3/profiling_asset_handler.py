@@ -25,7 +25,7 @@ def get_current_profile(incident: dict, logger):
     ).get('data')
 
     if not profiling_rules:
-        raise 'Правило профилирования не получено'
+        raise ValueError('правило профилирования не получено')
     current_profiling_rule = profiling_rules[0]
     logger.info(f'получен профиль: {current_profiling_rule}')
     current_profiling_name = current_profiling_rule['field_ap_tl_name']
@@ -35,6 +35,11 @@ def get_current_profile(incident: dict, logger):
 
     return_profile = {}
     for key, value in parsed_fields.items():
+        if value not in incident:
+            raise ValueError(f'в инциденте отсутствует поле {value}')
+        if incident[value] in (None, ''):
+            raise ValueError(f'поле {value} не заполнено')
+
         return_profile[key] = incident[value]
 
     return current_profiling_name, return_profile
