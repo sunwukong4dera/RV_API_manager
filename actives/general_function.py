@@ -17,7 +17,7 @@ def get_asset_data(request_params: dict,
         url,
         headers=headers,
         params=request_params,
-        verify=RV_CERT_PATH,
+        verify=False,
         timeout=10,
     )
 

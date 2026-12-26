@@ -1,5 +1,4 @@
-from .connector import get_profiling_incident
-from .profiling_asset import get_profiling_asset
-from .profile_builder import build_profile
+from .profiling_asset_handler import get_current_profile
+from .get_inc import get_incident
 
-__all__ = ['get_profiling_incident', 'build_profile', 'get_profiling_asset']
+__all__ = ['get_current_profile', 'get_incident']

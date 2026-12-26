@@ -55,10 +55,12 @@ def get_incidents_list(limit: int,
     response = get(f'https://{RV_LINK}/api/v2/incidents/',
                    headers=headers,
                    params=payload,
-                   verify=RV_CERT_PATH,
+                   verify=False,
                    timeout=10)
 
     response.raise_for_status()
-    logger.info(f'ЗАПРОС: {unquote(response.url)}')
+
+    logger.info(f'запрос: {unquote(response.url)}')
+    logger.info(f'ответ: {response}')
 
     return response.json()

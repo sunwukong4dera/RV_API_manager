@@ -1,7 +1,11 @@
+from copy import copy
 import json
 import logging
+import csv
+
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
+from io import StringIO
 
 
 def write_to_json_file(filename: str | Path, data) -> None:
@@ -9,10 +13,10 @@ def write_to_json_file(filename: str | Path, data) -> None:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
 
-def save_profile(profile: dict, directory: Path) -> Path:
+def save_profile(identifier: str, profile: dict, directory: Path) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now().strftime('%Y-%m-%d_%H-%M-%S_%f')
-    path = directory / f"{timestamp}_{profile['identifier']}_profile.json"
+    path = directory / f"{timestamp}_{identifier}_profile.json"
     write_to_json_file(path, profile)
     return path
 
@@ -81,23 +85,34 @@ def get_incident_results(response: dict) -> list:
     return data['result']
 
 
-def setup_logging() -> Path:
+class ConsoleFormatter(logging.Formatter):
+    def format(self, record):
+        # traceback остаётся только в файле
+        summary = copy(record)
+        summary.exc_info = None
+        summary.exc_text = None
+        return super().format(summary)
+
+
+def setup_logging(identifier: str) -> Path:
     logs_directory = Path(__file__).resolve().parent / 'logs'
     logs_directory.mkdir(parents=True, exist_ok=True)
     started_at = datetime.now().strftime('%Y-%m-%d_%H-%M-%S_%f')
-    log_path = logs_directory / f'incident_binding_{started_at}.log'
+    log_path = logs_directory / f'autoprofiling_{identifier}_{started_at}.log'
 
-    formatter = logging.Formatter(
-        fmt='%(asctime)s | %(levelname)-8s | %(name)s | %(message)s',
-        datefmt='%Y-%m-%d %H:%M:%S',
-    )
+    fmt = '%(asctime)s | %(levelname)-8s | %(name)-10s | %(message)s'
     file_handler = logging.FileHandler(log_path, encoding='utf-8')
-    console_handler = logging.StreamHandler()
-    for handler in (file_handler, console_handler):
-        handler.setFormatter(formatter)
+    file_handler.setLevel(logging.DEBUG)
+    file_handler.setFormatter(logging.Formatter(fmt, datefmt='%Y-%m-%d %H:%M:%S'))
 
+    console_handler = logging.StreamHandler()
+    console_handler.setLevel(logging.INFO)
+    console_handler.setFormatter(ConsoleFormatter(fmt, datefmt='%H:%M:%S'))
+
+    logging.getLogger('urllib3').setLevel(logging.WARNING)
+    logging.getLogger('requests').setLevel(logging.WARNING)
     logging.basicConfig(
-        level=logging.INFO,
+        level=logging.DEBUG,
         handlers=[file_handler, console_handler],
         force=True,
     )
@@ -117,5 +132,41 @@ def match_company_id(company_id: int) -> str | None:
     return company_name
 
 
-def csv_line(values: list) -> str:
-    return ','.join(str(value) for value in values) + ','
+def parse_profiling_fields(field: str) -> dict:
+    """
+    функция парсит поля для профилирования из строчного поля КА
+
+    :param: field - строчный список полей формата <поле MP10>=<поле парсера>\n
+
+    :returns: возвращает словарь с распаршенными значениями
+    """
+    parsed_dict: dict[str, str] = {}
+
+    for line in field.rstrip('\n').split('\n'):
+        key, value = line.split('=', 1)
+        parsed_dict[key] = value
+
+    return parsed_dict
+
+
+def prepare_csv(records: list[dict], delimiter: str=';') -> bytes:
+    """
+    функция преобразует список словарей в csv формат
+
+    :param: records - словарь с полями и их значениями
+
+    :returns: возвращает csv строку с распаршенными значениями
+    """
+    buffer = StringIO()
+    current_fieldnames = list(records[0].keys())
+    writer = csv.DictWriter(
+        buffer,
+        fieldnames=current_fieldnames,
+        delimiter=delimiter,
+        quoting=csv.QUOTE_ALL,
+        lineterminator="\n"
+    )
+    writer.writeheader()
+    writer.writerows(records)
+
+    return buffer.getvalue().encode('utf-8')

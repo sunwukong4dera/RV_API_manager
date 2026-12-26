@@ -21,7 +21,7 @@ def get_binding_rules(limit: int,
     :param limit:
 
     not require:
-    :param fields: поля инцидента
+    :param fields: поля актива
     :param filter: фильтр по которому будут выводиться правила (по умолчанию operator: '=')
     :param sort: сортировка правил
     :param start: порядковый номер первой записи, начиная с которой выводится ответ (offset)
